@@ -27,9 +27,13 @@
 | DS báo cáo | `GET /admin/bao-cao` | `trangThai` (`CHO_XU_LY\|DA_XU_LY`), `page`, `size` | `Page<BaoCaoOut>` |
 | Chi tiết báo cáo | `GET /admin/bao-cao/{idBaoCao}` | – | `BaoCaoOut` |
 | Xử lý báo cáo | `POST /admin/bao-cao/{idBaoCao}/xu-ly` | `{chiTiet:[{idChiTietBaoCao, ketQua: VI_PHAM\|KHONG_VI_PHAM}], anQuan, ketQuaXuLy?}` | `BaoCaoOut` |
-| Thu thập dữ liệu | `POST /admin/thu-thap` | `{loai: mon_an\|dia_diem\|tat_ca, soMon? (1–300)}` | 202 `Message`; đang chạy → 409 `THU_THAP_DANG_CHAY` |
-| Trạng thái thu thập | `GET /admin/thu-thap/trang-thai` | – | `{dangChay, lanCuoi: {loai, soMon, batDau, ketThuc, ketQua: {monAn?, diaDiem?, loi?}} \| null}` – `lanCuoi` mất khi backend restart |
-| Món scan không lưu | `GET /admin/scan/mon-khong-luu` | – | `[{tenMon, soLanScan, soNguoiScan, lanCuoi}]` |
+| Thu thập dữ liệu | `POST /admin/thu-thap` | `{loai: mon_an\|dia_diem\|tat_ca, soMon? (1–300)}` | 202 `Message`; đang chạy → 409 `THU_THAP_DANG_CHAY`. Bước thu thập và bước dịch có thời lượng riêng theo `THU_THAP_TOI_DA_PHUT` (5 phút mỗi bước) |
+| Trạng thái thu thập | `GET /admin/thu-thap/trang-thai` | – | `{dangChay, lanCuoi: {loai, soMon, batDau, ketThuc, giaiDoan, ketQua: {monAn?, diaDiem?, dichMonAn?, loiDichMonAn?, loi?, hetGio?}} \| null}` – Khi đang chạy, `giaiDoan` là `thu_thap` hoặc `dich`. Kết quả dịch có `daDich` và `chuaDich`. `lanCuoi` mất khi backend restart. Bước dừng vì hết giờ có thêm `hetGio:1, daXuLy` (bước quán thêm `tongMon`) |
+| Kết quả thu thập | `GET /admin/thu-thap/ket-qua` | – | `{monAn: [{idMonAn, tenMon, hinhAnh, tenDanhMuc, trangThai, moi}], diaDiem: [{idDiaDiem, tenDiaDiem, diaChi, anhUrl, trangThai, moi}]}` – món/quán lần chạy gần nhất đã tạo mới/cập nhật |
+| Chi tiết món/quán (admin) | `GET /admin/thu-thap/mon-an/{id}`, `/dia-diem/{id}` | – | như chi tiết công khai + `trangThai`; xem được món/quán `unverified`/`hidden` |
+| Món scan không lưu | `GET /admin/scan/mon-khong-luu` | `daBoQua` (true: xem món đã bỏ qua) | `[{tenMon, soLanScan, soNguoiScan, lanCuoi}]` |
+| Bỏ qua/khôi phục món scan | `PUT /admin/scan/mon-khong-luu/bo-qua` | `{tenMon, boQua}` | `Message`; không có trong danh sách → 404 `MON_SCAN_NOT_FOUND` |
+| Thêm món scan vào hệ thống | `POST /admin/scan/mon-khong-luu/them` | `{tenMon}` | 201 `{idMonAn, tenMon, trangThai, daTonTai, soLuotScanDaGan}` – tạo món `unverified`, tìm hiểu nền; món đã có → `daTonTai=true`, không đổi trạng thái |
 
 ## Schema chính (tóm tắt)
 - `NguoiDungOut`: `idNguoiDung, email, hoTen, anhDaiDien?, vaiTro, trangThai, ngayTao, ngayCapNhat` (đã có trong `src/api/types.ts`).
