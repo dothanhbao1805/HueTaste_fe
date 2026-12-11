@@ -11,6 +11,7 @@ import {
 } from '@ant-design/icons'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import ChuongBaoCao from '../features/bao-cao/ChuongBaoCao'
 
 // key = path trong router.tsx
 const MENU = [
@@ -40,11 +41,21 @@ export default function AdminLayout() {
       </Layout.Sider>
       <Layout>
         <Layout.Header
-          style={{ background: token.colorBgContainer, display: 'flex', justifyContent: 'flex-end', paddingInline: 24 }}
+          style={{
+            background: token.colorBgContainer,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            lineHeight: token.lineHeight,
+            paddingInline: 24,
+          }}
         >
-          <Space>
+          <Space align="center">
+            <ChuongBaoCao idAdmin={user?.idNguoiDung} />
             <Avatar src={user?.anhDaiDien} icon={<UserOutlined />} />
-            <span>{user?.hoTen}</span>
+            <Typography.Text ellipsis title={user?.hoTen} style={{ maxWidth: 'min(144px, 16vw)' }}>
+              {user?.hoTen}
+            </Typography.Text>
             <Button icon={<LogoutOutlined />} onClick={logout}>
               Đăng xuất
             </Button>

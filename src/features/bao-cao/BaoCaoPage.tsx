@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Alert, Button, Card, Space, Table, Tabs, Tag, Typography } from 'antd'
+import { Alert, Button, Card, Drawer, Space, Spin, Table, Tabs, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
+import { useSearchParams } from 'react-router-dom'
 import { getErrorMessage } from '../../utils/error'
-import { useBaoCaoList } from './api'
+import { useBaoCaoList, useChiTietBaoCao } from './api'
 import BaoCaoDrawer from './BaoCaoDrawer'
 import { TRANG_THAI_BAO_CAO_TAG, type BaoCaoOut, type BaoCaoParams, type TrangThaiBaoCao } from './types'
 
@@ -10,7 +11,14 @@ const TAT_CA = 'TAT_CA'
 
 export default function BaoCaoPage() {
   const [params, setParams] = useState<BaoCaoParams>({ trangThai: 'CHO_XU_LY', page: 1, size: 20 })
-  const [dangXem, setDangXem] = useState<BaoCaoOut | null>(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const idBaoCao = searchParams.get('idBaoCao')
+  const chiTiet = useChiTietBaoCao(idBaoCao)
+  const dongChiTiet = () => setSearchParams((params) => {
+    const moi = new URLSearchParams(params)
+    moi.delete('idBaoCao')
+    return moi
+  }, { replace: true })
   const { data, isFetching, error } = useBaoCaoList(params)
 
   return (
@@ -31,7 +39,7 @@ export default function BaoCaoPage() {
 
       <Table<BaoCaoOut>
         rowKey="idBaoCao"
-        loading={isFetching}
+        loading={!data && isFetching}
         dataSource={data?.items}
         scroll={{ x: 900 }}
         pagination={{
@@ -82,7 +90,11 @@ export default function BaoCaoPage() {
             title: 'Thao tác',
             width: 100,
             render: (_, r) => (
-              <Button size="small" type={r.trangThai === 'CHO_XU_LY' ? 'primary' : 'default'} onClick={() => setDangXem(r)}>
+              <Button
+                size="small"
+                type={r.trangThai === 'CHO_XU_LY' ? 'primary' : 'default'}
+                onClick={() => setSearchParams({ idBaoCao: r.idBaoCao }, { replace: true })}
+              >
                 {r.trangThai === 'CHO_XU_LY' ? 'Xử lý' : 'Xem'}
               </Button>
             ),
@@ -90,7 +102,15 @@ export default function BaoCaoPage() {
         ]}
       />
 
-      {dangXem && <BaoCaoDrawer key={dangXem.idBaoCao} baoCao={dangXem} onClose={() => setDangXem(null)} />}
+      {idBaoCao && (
+        chiTiet.data ? (
+          <BaoCaoDrawer key={idBaoCao} baoCao={chiTiet.data} onClose={dongChiTiet} />
+        ) : (
+          <Drawer open title="Chi tiết báo cáo" onClose={dongChiTiet} width="min(640px, 100vw)">
+            {chiTiet.error ? <Alert type="error" showIcon message={getErrorMessage(chiTiet.error)} /> : <Spin />}
+          </Drawer>
+        )
+      )}
     </Card>
   )
 }

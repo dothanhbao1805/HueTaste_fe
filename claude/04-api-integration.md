@@ -27,6 +27,8 @@
 | Xóa danh mục | `DELETE /admin/danh-muc/{idDanhMucMonAn}` | – | `Message` |
 | Thống kê | `GET /admin/thong-ke` | `soNgay` (1–90, mặc định 7) | `ThongKeOut` |
 | DS báo cáo | `GET /admin/bao-cao` | `trangThai` (`CHO_XU_LY\|DA_XU_LY`), `page`, `size` | `Page<BaoCaoOut>` |
+| Đếm báo cáo chờ | `GET /admin/bao-cao/cho-xu-ly` | – | `{soChoXuLy}` |
+| Sự kiện báo cáo | `GET /admin/bao-cao/su-kien` | `sau` (ID SSE cuối nếu kết nối lại), Authorization Bearer | SSE `dong_bo`, `bao_cao_moi`, `bao_cao_da_xu_ly` |
 | Chi tiết báo cáo | `GET /admin/bao-cao/{idBaoCao}` | – | `BaoCaoOut` |
 | Xử lý báo cáo | `POST /admin/bao-cao/{idBaoCao}/xu-ly` | `{chiTiet:[{idChiTietBaoCao, ketQua: VI_PHAM\|KHONG_VI_PHAM}], anQuan, ketQuaXuLy?}` | `BaoCaoOut` |
 | Thu thập dữ liệu | POST /admin/thu-thap | soMon: 1–5 với tat_ca, 1–10 với mon_an; bỏ trống dùng mức tối đa | 202; đang chạy → 409 THU_THAP_DANG_CHAY. Lượt admin tối đa 5 phút, gồm tra dinh dưỡng. |
@@ -36,6 +38,8 @@
 | Món scan không lưu | `GET /admin/scan/mon-khong-luu` | `daBoQua` (true: xem món đã bỏ qua) | `[{tenMon, soLanScan, soNguoiScan, lanCuoi}]` |
 | Bỏ qua/khôi phục món scan | `PUT /admin/scan/mon-khong-luu/bo-qua` | `{tenMon, boQua}` | `Message`; không có trong danh sách → 404 `MON_SCAN_NOT_FOUND` |
 | Thêm món scan vào hệ thống | `POST /admin/scan/mon-khong-luu/them` | `{tenMon}` | 201 `{idMonAn, tenMon, trangThai, daTonTai, soLuotScanDaGan}` – tạo món `unverified`, tìm hiểu nền; món đã có → `daTonTai=true`, không đổi trạng thái |
+
+Kết nối SSE trong `AdminLayout` dùng Axios fetch adapter để gửi Bearer token và giữ cùng cơ chế refresh. Sự kiện chỉ mang `idBaoCao`. React Query tải lại bộ đếm, danh sách, chi tiết đang mở và thống kê. Toast mở `/bao-cao?idBaoCao=...`. Khi triển khai, áp dụng migration backend `0015` trước và cho phép proxy chuyển tiếp SSE không đệm.
 
 ## Schema chính (tóm tắt)
 - `MonAnAdminOut`: `idMonAn, tenMon, hinhAnh?, tenDanhMuc?, trangThai`. `DiaDiemAdminOut`: `idDiaDiem, tenDiaDiem, diaChi?, anhUrl?, trangThai`. Bỏ qua bộ lọc trạng thái để xem cả `active`, `unverified` và `hidden`.

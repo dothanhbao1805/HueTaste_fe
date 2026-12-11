@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { App, Button, Checkbox, Descriptions, Drawer, Input, List, Radio, Space, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
 import { getErrorCode, getErrorMessage } from '../../utils/error'
@@ -19,15 +19,21 @@ export default function BaoCaoDrawer({ baoCao, onClose }: Props) {
   const [chon, setChon] = useState<Record<string, KetQuaChon | undefined>>({})
   const [anQuan, setAnQuan] = useState(false)
   const [ghiChu, setGhiChu] = useState('')
+  const xacNhan = useRef<ReturnType<typeof modal.confirm> | null>(null)
 
   const choXuLy = baoCao.trangThai === 'CHO_XU_LY'
   const quanDaAn = baoCao.diaDiem.trangThai === 'hidden'
   const body = taoBodyXuLy(baoCao, chon, anQuan, ghiChu)
 
+  useEffect(() => () => {
+    xacNhan.current?.destroy()
+    xacNhan.current = null
+  }, [choXuLy])
+
   const gui = () => {
     if (!body) return
     const soViPham = body.chiTiet.filter((c) => c.ketQua === 'VI_PHAM').length
-    modal.confirm({
+    xacNhan.current = modal.confirm({
       title: 'Xác nhận xử lý báo cáo?',
       content: (
         <ul style={{ paddingLeft: 20, margin: 0 }}>

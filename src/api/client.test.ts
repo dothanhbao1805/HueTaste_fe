@@ -18,11 +18,12 @@ function res(config: InternalAxiosRequestConfig, status: number, data: unknown):
 }
 
 /** Adapter giả: token "moi" hợp lệ; refreshOk quyết định /auth/refresh thành công hay không. */
-function mockBackend(refreshOk: boolean) {
+function mockBackend(refreshOk: boolean, onRefresh?: () => void) {
   const calls: string[] = []
   api.defaults.adapter = async (config) => {
     calls.push(config.url!)
     if (config.url === '/auth/refresh') {
+      onRefresh?.()
       await new Promise((r) => setTimeout(r, 10)) // để 2 request kịp chờ chung một lần refresh
       if (refreshOk) {
         return res(config, 200, { accessToken: 'moi', refreshToken: 'r2', tokenType: 'bearer', nguoiDung: user })
@@ -64,5 +65,11 @@ describe('api client refresh token', () => {
     const calls = mockBackend(true)
     await expect(api.post('/auth/admin/login', {})).rejects.toBeInstanceOf(AxiosError)
     expect(calls).toEqual(['/auth/admin/login'])
+  })
+
+  it('không lưu lại token nếu admin đã đăng xuất trong khi refresh', async () => {
+    mockBackend(true, () => store.clear())
+    await expect(api.get('/admin/bao-cao/su-kien')).rejects.toBeInstanceOf(AxiosError)
+    expect(store.has('accessToken')).toBe(false)
   })
 })
