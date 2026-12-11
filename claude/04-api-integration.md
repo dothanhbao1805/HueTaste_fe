@@ -20,6 +20,8 @@
 | Chi tiết người dùng | `GET /admin/users/{idNguoiDung}` | – | `NguoiDungOut` |
 | Khóa/mở | `PATCH /admin/users/{idNguoiDung}/status` | `{trangThai}` | `NguoiDungOut` |
 | DS danh mục | `GET /admin/danh-muc` | – (không phân trang) | `DanhMucAdminOut[]` |
+| DS món ăn | `GET /admin/mon-an` | `q` (tên món), `idDanhMucMonAn`, `trangThai`, `page`, `size` | `Page<MonAnAdminOut>` |
+| DS địa điểm | `GET /admin/dia-diem` | `q` (tên hoặc địa chỉ), `trangThai`, `page`, `size` | `Page<DiaDiemAdminOut>` |
 | Tạo danh mục | `POST /admin/danh-muc` | `{tenDanhMuc (1–150), moTa? (≤2000)}` | 201 `DanhMucAdminOut` |
 | Sửa danh mục | `PATCH /admin/danh-muc/{idDanhMucMonAn}` | `{tenDanhMuc?, moTa?}` | `DanhMucAdminOut` |
 | Xóa danh mục | `DELETE /admin/danh-muc/{idDanhMucMonAn}` | – | `Message` |
@@ -27,8 +29,8 @@
 | DS báo cáo | `GET /admin/bao-cao` | `trangThai` (`CHO_XU_LY\|DA_XU_LY`), `page`, `size` | `Page<BaoCaoOut>` |
 | Chi tiết báo cáo | `GET /admin/bao-cao/{idBaoCao}` | – | `BaoCaoOut` |
 | Xử lý báo cáo | `POST /admin/bao-cao/{idBaoCao}/xu-ly` | `{chiTiet:[{idChiTietBaoCao, ketQua: VI_PHAM\|KHONG_VI_PHAM}], anQuan, ketQuaXuLy?}` | `BaoCaoOut` |
-| Thu thập dữ liệu | `POST /admin/thu-thap` | `{loai: mon_an\|dia_diem\|tat_ca, soMon? (1–300)}` | 202 `Message`; đang chạy → 409 `THU_THAP_DANG_CHAY`. Bước thu thập và bước dịch có thời lượng riêng theo `THU_THAP_TOI_DA_PHUT` (5 phút mỗi bước) |
-| Trạng thái thu thập | `GET /admin/thu-thap/trang-thai` | – | `{dangChay, lanCuoi: {loai, soMon, batDau, ketThuc, giaiDoan, ketQua: {monAn?, diaDiem?, dichMonAn?, loiDichMonAn?, loi?, hetGio?}} \| null}` – Khi đang chạy, `giaiDoan` là `thu_thap` hoặc `dich`. Kết quả dịch có `daDich` và `chuaDich`. `lanCuoi` mất khi backend restart. Bước dừng vì hết giờ có thêm `hetGio:1, daXuLy` (bước quán thêm `tongMon`) |
+| Thu thập dữ liệu | POST /admin/thu-thap | soMon: 1–5 với tat_ca, 1–10 với mon_an; bỏ trống dùng mức tối đa | 202; đang chạy → 409 THU_THAP_DANG_CHAY. Lượt admin tối đa 5 phút, gồm tra dinh dưỡng. |
+| Trạng thái thu thập | GET /admin/thu-thap/trang-thai | – | dangChay, lanCuoi; giaiDoan có thu_thap và dinh_duong. ketQua báo monAn, diaDiem, dinhDuong, hetGio và lỗi nếu có. |
 | Kết quả thu thập | `GET /admin/thu-thap/ket-qua` | – | `{monAn: [{idMonAn, tenMon, hinhAnh, tenDanhMuc, trangThai, moi}], diaDiem: [{idDiaDiem, tenDiaDiem, diaChi, anhUrl, trangThai, moi}]}` – món/quán lần chạy gần nhất đã tạo mới/cập nhật |
 | Chi tiết món/quán (admin) | `GET /admin/thu-thap/mon-an/{id}`, `/dia-diem/{id}` | – | như chi tiết công khai + `trangThai`; xem được món/quán `unverified`/`hidden` |
 | Món scan không lưu | `GET /admin/scan/mon-khong-luu` | `daBoQua` (true: xem món đã bỏ qua) | `[{tenMon, soLanScan, soNguoiScan, lanCuoi}]` |
@@ -36,6 +38,7 @@
 | Thêm món scan vào hệ thống | `POST /admin/scan/mon-khong-luu/them` | `{tenMon}` | 201 `{idMonAn, tenMon, trangThai, daTonTai, soLuotScanDaGan}` – tạo món `unverified`, tìm hiểu nền; món đã có → `daTonTai=true`, không đổi trạng thái |
 
 ## Schema chính (tóm tắt)
+- `MonAnAdminOut`: `idMonAn, tenMon, hinhAnh?, tenDanhMuc?, trangThai`. `DiaDiemAdminOut`: `idDiaDiem, tenDiaDiem, diaChi?, anhUrl?, trangThai`. Bỏ qua bộ lọc trạng thái để xem cả `active`, `unverified` và `hidden`.
 - `NguoiDungOut`: `idNguoiDung, email, hoTen, anhDaiDien?, vaiTro, trangThai, ngayTao, ngayCapNhat` (đã có trong `src/api/types.ts`).
 - `DanhMucAdminOut`: `idDanhMucMonAn, tenDanhMuc, moTa?, soMon, ngayTao, ngayCapNhat`.
 - `ThongKeOut`: `soNgay, tongQuan{nguoiDung, nguoiDungMoi, monAn, diaDiem, danhGia, baoCaoChoXuLy, luotGoiY}, goiYTheoNgay[{ngay, soLuot}], topMonGoiY[{idMonAn, tenMon, hinhAnh?, soLanGoiY}]`.

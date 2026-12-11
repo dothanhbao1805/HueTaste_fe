@@ -16,7 +16,7 @@ Quy tắc cốt lõi:
 - Thêm trang: route trong `src/router.tsx` + mục `MENU` trong `src/layouts/AdminLayout.tsx` (xem `claude/05-how-to-add-feature.md`).
 - Xong việc: `npm run build` (có type-check) và `npm test` phải pass. Thêm/đổi module ⇒ cập nhật `claude/*.md` (nhất là bảng trạng thái ở `01-project-overview.md`).
 - Trang đã làm: Đăng nhập, Người dùng (`features/nguoi-dung` – mẫu trang danh sách có lọc + phân trang server), Danh mục (`features/danh-muc` – mẫu CRUD bằng Modal + Popconfirm), Báo cáo (`features/bao-cao` – Tabs + Drawer xử lý, logic dựng body tách ra `xuLy.ts` có test), Thống kê (`features/thong-ke` – `@ant-design/charts`, route lazy-load), Thu thập dữ liệu (`features/thu-thap` – poll `GET /admin/thu-thap/trang-thai` khi đang chạy, cảnh báo hết giờ, bảng món/quán của lần chạy + Drawer chi tiết chỉ xem). Đã đủ mọi trang Admin.
-- Admin chỉ XEM món/quán (không sửa): chi tiết lấy từ `/admin/thu-thap/mon-an|dia-diem/{id}` vì API công khai ẩn món `unverified`.
+- Màn Dữ liệu ẩm thực (`features/du-lieu`, route `/du-lieu`) lấy danh sách món/quán theo mọi trạng thái từ `/admin/mon-an` và `/admin/dia-diem`. Admin chỉ xem, dùng lại drawer chi tiết từ `/admin/thu-thap/mon-an|dia-diem/{id}`.
 - Thử thu thập trên DB thật: chỉ chạy `mon_an` với `soMon` nhỏ (gọi LLM/Serper tốn quota và ghi món mới vào DB).
 - "Thêm vào hệ thống" ở thẻ món scan ghi món mới vào DB thật và tốn quota LLM/Serper: không bấm xác nhận khi chỉ thử UI.
 - `@ant-design/charts`: không truyền prop `loading` (attachShadow 2 lần dưới StrictMode → văng lỗi); để `animate={false}` khi dữ liệu đổi theo bộ lọc. Trang dùng chart phải lazy-load trong `router.tsx` (thư viện ~1.5MB).

@@ -20,6 +20,7 @@ import { useState } from 'react'
 import { getErrorCode, getErrorMessage } from '../../utils/error'
 import { useBatDauThuThap, useBoQuaMonScan, useMonKhongLuu, useThemMonScan, useTrangThaiThuThap } from './api'
 import KetQuaThuThapCard from './KetQuaThuThapCard'
+import { GIOI_HAN_SO_MON, taoYeuCauThuThap } from './yeuCau'
 import { dangChoBatDau, THOI_GIAN_CHO_BAT_DAU_MS, type ChoBatDauThuThap } from './trangThai'
 import {
   LOAI_THU_THAP,
@@ -60,19 +61,20 @@ function ThuThapCard({
 }) {
   const { message, modal } = App.useApp()
   const [form] = Form.useForm<YeuCauThuThap>()
-  const loai = Form.useWatch('loai', form)
+  const loai = Form.useWatch('loai', form) ?? 'mon_an'
+  const gioiHan = GIOI_HAN_SO_MON[loai]
   const batDau = useBatDauThuThap(onDaGui)
   const dangChay = !!trangThai.data?.dangChay
 
   const onFinish = (v: YeuCauThuThap) => {
-    const body: YeuCauThuThap = { loai: v.loai, soMon: v.loai === 'dia_diem' ? undefined : v.soMon ?? undefined }
+    const body = taoYeuCauThuThap(v)
     modal.confirm({
       title: 'Bắt đầu thu thập dữ liệu?',
       content: (
         <ul style={{ paddingLeft: 20, margin: 0 }}>
           <li>Gọi LLM (Gemini/Groq) và Serper, tốn quota dịch vụ ngoài.</li>
-          <li>Chạy nền, có thể mất nhiều phút.</li>
-          <li>Món/quán mới được lưu. Các món đủ điều kiện sẽ được dịch sang tiếng Anh.</li>
+          <li>Mỗi lượt tối đa 5 phút, gồm cả tra dinh dưỡng.</li>
+          <li>Worker sẽ bổ sung dinh dưỡng và bản dịch cho món còn thiếu.</li>
         </ul>
       ),
       okText: 'Bắt đầu',
@@ -103,6 +105,9 @@ function ThuThapCard({
         layout="vertical"
         initialValues={{ loai: 'mon_an' satisfies LoaiThuThap }}
         onFinish={onFinish}
+        onValuesChange={(changed: Partial<YeuCauThuThap>, values: YeuCauThuThap) => {
+          if (changed.loai) form.setFieldValue('soMon', taoYeuCauThuThap(values).soMon)
+        }}
         disabled={trangThai.isPending || dangChay || dangCho || batDau.isPending}
       >
         <Form.Item name="loai" label="Loại dữ liệu">
@@ -116,11 +121,19 @@ function ThuThapCard({
             </Space>
           </Radio.Group>
         </Form.Item>
-        {loai !== 'dia_diem' && (
-          <Form.Item name="soMon" label="Số món tối đa" extra="Để trống dùng mặc định của backend (120).">
-            <InputNumber min={1} max={300} precision={0} placeholder="Mặc định 120" style={{ width: 200 }} />
+        {gioiHan !== null && (
+          <Form.Item
+            name="soMon"
+            label="Số món tối đa"
+            extra={`Để trống dùng mặc định ${gioiHan} món.`}
+            rules={[{ type: 'integer', min: 1, max: gioiHan, message: `Nhập số nguyên từ 1 đến ${gioiHan}.` }]}
+          >
+            <InputNumber min={1} max={gioiHan} precision={0} placeholder={`Mặc định ${gioiHan}`} style={{ width: 200 }} />
           </Form.Item>
         )}
+        <Typography.Paragraph type="secondary">
+          Tối đa 5 phút cho cả lượt, gồm tra dinh dưỡng.
+        </Typography.Paragraph>
         <Button type="primary" htmlType="submit" loading={batDau.isPending}>
           Bắt đầu thu thập
         </Button>
@@ -149,7 +162,7 @@ function TrangThai({ dangChay, lanCuoi }: { dangChay: boolean; lanCuoi: LanThuTh
         type="info"
         showIcon
         icon={<Spin size="small" />}
-        message={lanCuoi?.giaiDoan === 'dich' ? 'Đang dịch món ăn sang tiếng Anh…' : 'Đang thu thập dữ liệu…'}
+        message={lanCuoi?.giaiDoan === 'dinh_duong' ? 'Đang tra dinh dưỡng…' : 'Đang thu thập dữ liệu…'}
         description={
           lanCuoi && !lanCuoi.ketThuc
             ? `Bắt đầu lúc ${fmt(lanCuoi.batDau)}. Trang tự cập nhật mỗi 5 giây.`
@@ -181,6 +194,10 @@ function TrangThai({ dangChay, lanCuoi }: { dangChay: boolean; lanCuoi: LanThuTh
       />
       <BangKetQua title="Món ăn" so={kq?.monAn} />
       <BangKetQua title="Địa điểm" so={kq?.diaDiem} />
+      <BangKetQua title="Dinh dưỡng" so={kq?.dinhDuong} />
+      {kq?.loiDinhDuong && (
+        <Alert type="warning" showIcon message="Tra dinh dưỡng gặp lỗi. Worker sẽ bổ sung món còn thiếu." />
+      )}
       <BangKetQua title="Bản dịch tiếng Anh" so={kq?.dichMonAn} />
       {kq?.loiDichMonAn ? (
         <Alert type="warning" showIcon message="Bước dịch gặp lỗi. Dữ liệu đã thu thập vẫn được lưu." />
@@ -198,7 +215,8 @@ function moTaHetGio(lan: LanThuThapOut): string {
     kq?.monAn?.hetGio ? `Bước món ăn dừng ở ${kq.monAn.daXuLy}/${kq.monAn.deXuat} món.` : '',
     kq?.diaDiem?.hetGio ? `Bước tìm quán dừng ở ${kq.diaDiem.daXuLy}/${kq.diaDiem.tongMon} món.` : '',
     lan.loai === 'tat_ca' && !kq?.diaDiem ? 'Bước tìm quán chưa chạy.' : '',
-    'Dữ liệu đã xử lý được giữ nguyên, bấm bắt đầu lần nữa để làm tiếp.',
+    'Dữ liệu đã xử lý được giữ nguyên.',
+    lan.loai !== 'dia_diem' ? 'Worker 04:00 tiếp tục bổ sung dinh dưỡng cho các món còn thiếu.' : '',
   ]
   return phan.filter(Boolean).join(' ')
 }

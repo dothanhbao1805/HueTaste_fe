@@ -5,6 +5,7 @@ import {
   DashboardOutlined,
   FlagOutlined,
   LogoutOutlined,
+  ShopOutlined,
   TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons'
@@ -16,6 +17,7 @@ const MENU = [
   { key: '/', icon: <DashboardOutlined />, label: 'Thống kê' },
   { key: '/nguoi-dung', icon: <TeamOutlined />, label: 'Người dùng' },
   { key: '/danh-muc', icon: <AppstoreOutlined />, label: 'Danh mục món ăn' },
+  { key: '/du-lieu', icon: <ShopOutlined />, label: 'Dữ liệu ẩm thực' },
   { key: '/bao-cao', icon: <FlagOutlined />, label: 'Báo cáo' },
   { key: '/thu-thap', icon: <CloudDownloadOutlined />, label: 'Thu thập dữ liệu' },
 ]

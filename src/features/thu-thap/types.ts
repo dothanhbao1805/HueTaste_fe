@@ -3,7 +3,7 @@ export type LoaiThuThap = 'mon_an' | 'dia_diem' | 'tat_ca'
 
 export interface YeuCauThuThap {
   loai: LoaiThuThap
-  soMon?: number // 1–300, backend mặc định 120; chỉ dùng khi có món ăn
+  soMon?: number // Tối đa 5 (Tất cả) hoặc 10 (Món ăn)
 }
 
 export interface LanThuThapOut {
@@ -11,12 +11,14 @@ export interface LanThuThapOut {
   soMon: number | null
   batDau: string
   ketThuc: string | null // null khi đang chạy
-  giaiDoan?: 'thu_thap' | 'dich' | null
+  giaiDoan?: 'thu_thap' | 'dinh_duong' | 'dich' | null
   // monAn/diaDiem: bảng số liệu của từng bước; loi: dịch vụ ngoài lỗi nên dừng giữa chừng;
   // hetGio: quá THU_THAP_TOI_DA_PHUT nên bỏ phần còn lại (bước dừng có hetGio=1 + daXuLy, bước quán thêm tongMon)
   ketQua: {
     monAn?: Record<string, number>
     diaDiem?: Record<string, number>
+    dinhDuong?: Record<string, number>
+    loiDinhDuong?: boolean
     dichMonAn?: { daDich: number; chuaDich: number }
     loiDichMonAn?: boolean
     loi?: string
@@ -71,6 +73,11 @@ export const NHAN_KET_QUA: Record<string, string> = {
   monXacMinh: 'Món được xác minh',
   anhMon: 'Ảnh món',
   anhQuan: 'Ảnh quán',
+  daLuu: 'Món đã lưu dinh dưỡng',
+  chuaCoNguon: 'Món chưa tìm được nguồn',
+  chuaTra: 'Món chưa tra xong',
+  loiSerper: 'Lỗi Serper',
+  dangChay: 'Tác vụ dinh dưỡng đang bận',
   daDich: 'Đã dịch',
   chuaDich: 'Còn thiếu',
   loi: 'Lỗi',

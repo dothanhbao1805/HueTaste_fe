@@ -19,6 +19,7 @@
 | 3 | Cập nhật danh mục món ăn (CRUD) | `/danh-muc` | DanhMucMonAn | ✅ Đã làm |
 | 4 | Xem thống kê tổng quan | `/` | (tổng hợp) | ✅ Đã làm |
 | 5 | Duyệt báo cáo từ người dùng | `/bao-cao` | BaoCao, ChiTietBaoCao, MonAn, DiaDiem | ✅ Đã làm |
+| + | Tra cứu toàn bộ món ăn và địa điểm (tìm, lọc, phân trang, xem chi tiết) | `/du-lieu` | MonAn, DiaDiem, DanhMucMonAn | ✅ Đã làm |
 | + | Thu thập dữ liệu (kích hoạt pipeline) + món scan không lưu (bỏ qua/khôi phục/thêm vào hệ thống) | `/thu-thap` | – | ✅ Đã làm (có API trạng thái `GET /admin/thu-thap/trang-thai` thêm ở backend) |
 
 Cập nhật cột **Trạng thái** mỗi khi làm xong một trang.
