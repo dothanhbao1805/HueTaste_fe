@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { EnvironmentOutlined, ShopOutlined } from '@ant-design/icons'
-import { Alert, Avatar, Button, Card, Input, Select, Space, Table, Tabs, Tag } from 'antd'
+import { Alert, Avatar, Button, Card, Input, List, Modal, Select, Space, Spin, Table, Tabs, Tag, Typography } from 'antd'
 import { getErrorMessage } from '../../utils/error'
 import { useDanhMucList } from '../danh-muc/api'
 import DiaDiemDrawer from '../thu-thap/DiaDiemDrawer'
 import MonAnDrawer from '../thu-thap/MonAnDrawer'
 import { TRANG_THAI_NOI_DUNG_TAG, type TrangThaiNoiDung } from '../thu-thap/types'
-import { useDanhSachDuLieu } from './api'
+import { useDanhSachDuLieu, useXacMinhMon } from './api'
 import type { DanhSachDuLieuParams, DiaDiemAdminOut, LoaiDuLieu, MonAnAdminOut } from './types'
 
 const TRANG_THAI_OPTIONS = Object.entries(TRANG_THAI_NOI_DUNG_TAG).map(([value, { label }]) => ({ value, label }))
@@ -39,6 +39,8 @@ function LocDanhMuc({ value, onChange }: { value?: string; onChange: (value?: st
 function DanhSachDuLieu({ loai }: { loai: LoaiDuLieu }) {
   const [params, setParams] = useState<DanhSachDuLieuParams>({ page: 1, size: 20 })
   const [idChiTiet, setIdChiTiet] = useState<string | null>(null)
+  const xacMinh = useXacMinhMon()
+  const kq = xacMinh.data
   const { data, isFetching, error, refetch } = useDanhSachDuLieu(loai, params)
   const laMonAn = loai === 'mon-an'
   const danhTu = laMonAn ? 'món ăn' : 'địa điểm'
@@ -85,7 +87,7 @@ function DanhSachDuLieu({ loai }: { loai: LoaiDuLieu }) {
         rowKey={getId}
         loading={isFetching}
         dataSource={data?.items}
-        scroll={{ x: 640 }}
+        scroll={{ x: laMonAn ? 760 : 640 }}
         locale={{
           emptyText: error || isFetching
             ? null
@@ -127,14 +129,80 @@ function DanhSachDuLieu({ loai }: { loai: LoaiDuLieu }) {
           },
           {
             title: 'Thao tác',
-            width: 115,
+            width: laMonAn ? 225 : 115,
             render: (_, muc) => (
-              <Button size="small" onClick={() => setIdChiTiet(getId(muc))}>Xem chi tiết</Button>
+              <Space>
+                <Button size="small" onClick={() => setIdChiTiet(getId(muc))}>Xem chi tiết</Button>
+                {'idMonAn' in muc && muc.trangThai === 'unverified' && (
+                  <Button
+                    type="primary"
+                    size="small"
+                    disabled={xacMinh.isPending || isFetching}
+                    loading={xacMinh.isPending && xacMinh.variables.idMonAn === muc.idMonAn}
+                    onClick={() => xacMinh.mutate(muc)}
+                  >
+                    Xác minh
+                  </Button>
+                )}
+              </Space>
             ),
           },
         ]}
       />
       {idChiTiet && <ChiTietDrawer key={idChiTiet} id={idChiTiet} onClose={() => setIdChiTiet(null)} />}
+      <Modal
+        title={`Xác minh món ăn · ${xacMinh.variables?.tenMon ?? ''}`}
+        open={!xacMinh.isIdle}
+        onCancel={() => xacMinh.reset()}
+        closable={!xacMinh.isPending}
+        maskClosable={!xacMinh.isPending}
+        keyboard={!xacMinh.isPending}
+        footer={xacMinh.isPending ? null : <Button onClick={() => xacMinh.reset()}>Đóng</Button>}
+      >
+        {xacMinh.isPending && <Space><Spin />Đang xác minh món và tìm ảnh phù hợp…</Space>}
+        {xacMinh.error && <Alert showIcon type="error" message={getErrorMessage(xacMinh.error)} />}
+        {kq && (
+          <Space direction="vertical" style={{ width: '100%' }} size="middle">
+            <Alert
+              showIcon
+              type={kq.trangThai === 'active' ? 'success' : 'warning'}
+              message={kq.trangThai === 'active' ? 'Đã xác minh và hiển thị món ăn' : 'Chưa đủ bằng chứng để hiển thị món ăn'}
+              description={kq.loi.length ? `Không thể hoàn tất kiểm tra qua ${kq.loi.join(', ')}. Vui lòng thử lại sau.` : undefined}
+            />
+            {kq.trangThai === 'active' && (kq.hinhAnh ? (
+              <Space>
+                <Avatar shape="square" size={64} src={kq.hinhAnh} alt={kq.tenMon} />
+                Đã có ảnh bìa cho {kq.tenMon}
+              </Space>
+            ) : (
+              <Alert type="warning" showIcon message="Chưa tìm được ảnh phù hợp. Hệ thống sẽ tự tìm lại khi thu thập địa điểm." />
+            ))}
+            <div>
+              <div>Wikipedia · {kq.wikipedia
+                ? <Typography.Link target="_blank" rel="noreferrer" href={kq.wikipedia}>Xem bài viết</Typography.Link>
+                : kq.loi.includes('Wikipedia') ? 'Lỗi truy vấn' : 'Không có bài phù hợp'}</div>
+              <div>Google Maps · {kq.coQuan ? 'Có quán mang tên món tại Huế' : kq.loi.includes('Google Maps') ? 'Lỗi truy vấn' : 'Không tìm thấy quán phù hợp'}</div>
+              <div>Google Search · {kq.loi.includes('Google Search') ? 'Lỗi truy vấn' : `${kq.soNguonDocLap}/2 nguồn độc lập cần thiết`}</div>
+            </div>
+            {!!kq.nguonWeb.length && (
+              <List
+                size="small"
+                header="Kết quả Google Search liên quan"
+                dataSource={kq.nguonWeb}
+                renderItem={(nguon) => (
+                  <List.Item>
+                    <div>
+                      {nguon.phuHop && <Tag color="green">Phù hợp</Tag>}
+                      <Typography.Link href={nguon.url} target="_blank" rel="noreferrer">{nguon.tieuDe}</Typography.Link>
+                      <div><Typography.Text type="secondary">{nguon.trichDan}</Typography.Text></div>
+                    </div>
+                  </List.Item>
+                )}
+              />
+            )}
+          </Space>
+        )}
+      </Modal>
     </>
   )
 }

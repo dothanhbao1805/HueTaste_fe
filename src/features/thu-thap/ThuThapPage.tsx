@@ -33,6 +33,9 @@ import {
 
 const fmt = (v: string) => dayjs(v).format('DD/MM/YYYY HH:mm')
 
+// Đổi thành true để mở lại danh sách và các thao tác xử lý món quét chưa lưu.
+const HIEN_MON_QUET_CHUA_LUU = false
+
 export default function ThuThapPage() {
   const [choBatDau, setChoBatDau] = useState<ChoBatDauThuThap | null>(null)
   const trangThai = useTrangThaiThuThap(choBatDau)
@@ -45,7 +48,7 @@ export default function ThuThapPage() {
         onDaGui={(batDauTruoc) => setChoBatDau({ batDauTruoc, hetHanLuc: Date.now() + THOI_GIAN_CHO_BAT_DAU_MS })}
       />
       <KetQuaThuThapCard dangChay={!!trangThai.data?.dangChay} batDau={trangThai.data?.lanCuoi?.batDau ?? null} />
-      <MonKhongLuuCard />
+      {HIEN_MON_QUET_CHUA_LUU && <MonKhongLuuCard />}
     </Space>
   )
 }

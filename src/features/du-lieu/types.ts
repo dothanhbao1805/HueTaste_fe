@@ -20,6 +20,17 @@ export interface DiaDiemAdminOut {
 
 export type LoaiDuLieu = 'mon-an' | 'dia-diem'
 
+export interface XacMinhMonOut {
+  tenMon: string
+  trangThai: TrangThaiNoiDung
+  hinhAnh: string | null
+  wikipedia: string | null
+  coQuan: boolean
+  nguonWeb: { tieuDe: string; url: string; trichDan: string; phuHop: boolean }[]
+  soNguonDocLap: number
+  loi: string[]
+}
+
 export interface DanhSachDuLieuParams {
   page: number
   size: number

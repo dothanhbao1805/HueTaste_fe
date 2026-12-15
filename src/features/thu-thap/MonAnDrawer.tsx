@@ -54,7 +54,7 @@ export default function MonAnDrawer({ id, onClose }: { id: string; onClose: () =
                     {m.nguonThamKhao}
                   </Typography.Link>
                 ) : (
-                  'Không có (chưa xác minh được qua Wikipedia)'
+                  'Chưa có đường dẫn tham khảo'
                 ),
               },
               {
