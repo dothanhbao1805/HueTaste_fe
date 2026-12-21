@@ -1,4 +1,4 @@
-import { ArrowRightOutlined, FlagOutlined } from '@ant-design/icons'
+import { ArrowRightOutlined, FlagOutlined, WarningOutlined } from '@ant-design/icons'
 import { Button, notification, theme } from 'antd'
 import { isAxiosError } from 'axios'
 import { useEffect } from 'react'
@@ -18,15 +18,39 @@ function choKetNoiLai(thoiGian: number, signal: AbortSignal) {
   })
 }
 
-function TomTatBaoCao({ idBaoCao }: { idBaoCao: string }) {
+function TomTatBaoCao({ idBaoCao, datNguong }: { idBaoCao: string; datNguong: boolean }) {
   const { data } = useChiTietBaoCao(idBaoCao)
   if (!data) return null
 
   return (
     <div className="bao-cao-toast-copy">
       <strong>{data.diaDiem.tenDiaDiem}</strong>
-      <span className="bao-cao-reason">{data.lyDo}</span>
+      <span className="bao-cao-reason">
+        {datNguong ? `${data.soNguoiBaoCao} người báo cáo đang chờ xử lý` : [data.nguoiBaoCao?.hoTen, data.lyDo].filter(Boolean).join(' · ')}
+      </span>
     </div>
+  )
+}
+
+function XemThongBao({ idBaoCao, datNguong, onClose }: {
+  idBaoCao: string
+  datNguong: boolean
+  onClose: () => void
+}) {
+  const navigate = useNavigate()
+  const { data } = useChiTietBaoCao(idBaoCao)
+  const quan = datNguong && data?.canXemXet ? data.diaDiem : null
+  const xem = () => {
+    onClose()
+    const params = quan
+      ? new URLSearchParams({ idDiaDiem: quan.idDiaDiem, tenQuan: quan.tenDiaDiem })
+      : new URLSearchParams({ idBaoCao })
+    navigate({ pathname: '/bao-cao', search: params.toString() })
+  }
+  return (
+    <Button type="primary" icon={<ArrowRightOutlined />} iconPosition="end" onClick={xem}>
+      {quan ? 'Xem tất cả báo cáo' : 'Xem báo cáo'}
+    </Button>
   )
 }
 
@@ -34,7 +58,6 @@ export function useSuKienBaoCao(idAdmin: string | undefined) {
   const [thongBao, contextHolder] = notification.useNotification({ placement: 'topRight', top: 72, stack: false })
   const { token } = theme.useToken()
   const { colorPrimary, colorPrimaryBg, colorTextSecondary } = token
-  const navigate = useNavigate()
   const dongBo = useDongBoBaoCao()
 
   useEffect(() => {
@@ -57,18 +80,19 @@ export function useSuKienBaoCao(idAdmin: string | undefined) {
             if (suKien.loai === 'dong_bo') return
 
             const idBaoCao = suKien.idBaoCao
-            if (suKien.loai === 'bao_cao_da_xu_ly') {
+            if (suKien.loai === 'bao_cao_da_xu_ly' || suKien.loai === 'bao_cao_bo_qua') {
               const key = thongBaoDangMo.get(idBaoCao)
               if (key) thongBao.destroy(key)
               thongBaoDangMo.delete(idBaoCao)
               return
             }
 
+            const datNguong = suKien.loai === 'bao_cao_dat_nguong'
+            const mau = datNguong ? token.colorWarning : colorPrimary
             const key = `bao-cao-moi-${suKien.id}`
-            const xemBaoCao = () => {
+            const dong = () => {
               thongBaoDangMo.delete(idBaoCao)
               thongBao.destroy(key)
-              navigate({ pathname: '/bao-cao', search: new URLSearchParams({ idBaoCao }).toString() })
             }
             if (thongBaoDangMo.size === 2) {
               const cuNhat = thongBaoDangMo.entries().next().value
@@ -81,23 +105,21 @@ export function useSuKienBaoCao(idAdmin: string | undefined) {
             thongBao.open({
               key,
               className: 'bao-cao-toast',
-              style: { borderInlineStart: `3px solid ${colorPrimary}`, borderRadius: 14 },
+              style: { borderInlineStart: `3px solid ${mau}`, borderRadius: 14 },
               role: 'status',
               message: (
                 <div className="bao-cao-toast-header">
-                  <span className="bao-cao-toast-icon" style={{ color: colorPrimary, background: colorPrimaryBg }}>
-                    <FlagOutlined />
+                  <span className="bao-cao-toast-icon" style={{ color: mau, background: datNguong ? token.colorWarningBg : colorPrimaryBg }}>
+                    {datNguong ? <WarningOutlined /> : <FlagOutlined />}
                   </span>
-                  <strong>Có báo cáo mới</strong>
+                  <strong>{datNguong ? 'Quán cần xem xét' : 'Có báo cáo mới'}</strong>
                 </div>
               ),
-              description: <div style={{ color: colorTextSecondary }}><TomTatBaoCao idBaoCao={idBaoCao} /></div>,
+              description: <div style={{ color: colorTextSecondary }}><TomTatBaoCao idBaoCao={idBaoCao} datNguong={datNguong} /></div>,
               duration: 8,
               onClose: () => thongBaoDangMo.delete(idBaoCao),
               actions: (
-                <Button type="primary" icon={<ArrowRightOutlined />} iconPosition="end" onClick={xemBaoCao}>
-                  Xem báo cáo
-                </Button>
+                <XemThongBao idBaoCao={idBaoCao} datNguong={datNguong} onClose={dong} />
               ),
             })
           })
@@ -115,7 +137,7 @@ export function useSuKienBaoCao(idAdmin: string | undefined) {
       controller.abort()
       for (const key of thongBaoDangMo.values()) thongBao.destroy(key)
     }
-  }, [colorPrimary, colorPrimaryBg, colorTextSecondary, dongBo, idAdmin, navigate, thongBao])
+  }, [colorPrimary, colorPrimaryBg, colorTextSecondary, dongBo, idAdmin, thongBao, token.colorWarning, token.colorWarningBg])
 
   return contextHolder
 }

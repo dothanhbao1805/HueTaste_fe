@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import { App, Button, Checkbox, Descriptions, Drawer, Input, List, Radio, Space, Tag, Typography } from 'antd'
+import { Alert, App, Button, Checkbox, Descriptions, Drawer, Input, List, Radio, Space, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
 import { getErrorCode, getErrorMessage } from '../../utils/error'
 import { useXuLyBaoCao } from './api'
 import { KET_QUA_TAG, TRANG_THAI_BAO_CAO_TAG, type BaoCaoOut, type KetQuaChon } from './types'
-import { taoBodyXuLy } from './xuLy'
+import { taoBodyBoQua, taoBodyXuLy } from './xuLy'
 
 const fmt = (v: string | null) => (v ? dayjs(v).format('DD/MM/YYYY HH:mm') : '—')
 
 interface Props {
   baoCao: BaoCaoOut
+  onXemQuan: (quan: BaoCaoOut['diaDiem']) => void
   onClose: () => void
 }
 
-export default function BaoCaoDrawer({ baoCao, onClose }: Props) {
+export default function BaoCaoDrawer({ baoCao, onClose, onXemQuan }: Props) {
   const { message, modal } = App.useApp()
   const xuLy = useXuLyBaoCao()
   const [chon, setChon] = useState<Record<string, KetQuaChon | undefined>>({})
@@ -30,25 +31,31 @@ export default function BaoCaoDrawer({ baoCao, onClose }: Props) {
     xacNhan.current = null
   }, [choXuLy])
 
-  const gui = () => {
-    if (!body) return
-    const soViPham = body.chiTiet.filter((c) => c.ketQua === 'VI_PHAM').length
+  const gui = (boQua: boolean) => {
+    const id = baoCao.idBaoCao
+    const quyetDinh = boQua
+      ? { id, action: 'bo-qua' as const, body: taoBodyBoQua(ghiChu) }
+      : body && { id, action: 'xu-ly' as const, body }
+    if (!quyetDinh || xuLy.isPending) return
+    const soViPham = body?.chiTiet.filter((c) => c.ketQua === 'VI_PHAM').length ?? 0
     xacNhan.current = modal.confirm({
-      title: 'Xác nhận xử lý báo cáo?',
-      content: (
+      title: boQua ? 'Bỏ qua báo cáo này?' : 'Xác nhận xử lý báo cáo?',
+      content: boQua ? (
+        <span>Báo cáo sẽ chuyển sang Đã bỏ qua. Giữ nguyên quán và thực đơn, kể cả khi bạn đã chọn vi phạm hoặc ẩn quán.</span>
+      ) : (
         <ul style={{ paddingLeft: 20, margin: 0 }}>
           <li>{soViPham > 0 ? `${soViPham} món vi phạm sẽ bị gỡ khỏi quán.` : 'Không gỡ món nào.'}</li>
           {anQuan && <li>Quán sẽ bị ẩn khỏi ứng dụng.</li>}
           <li>Không thể hoàn tác sau khi xử lý.</li>
         </ul>
       ),
-      okText: 'Xử lý',
+      okText: boQua ? 'Xác nhận bỏ qua' : 'Xác nhận xử lý',
       cancelText: 'Hủy',
       onOk: () =>
         xuLy
-          .mutateAsync({ id: baoCao.idBaoCao, body })
+          .mutateAsync(quyetDinh)
           .then(() => {
-            message.success('Đã xử lý báo cáo')
+            message.success(boQua ? 'Đã bỏ qua báo cáo' : 'Đã xử lý báo cáo')
             onClose()
           })
           .catch((e) => {
@@ -64,14 +71,27 @@ export default function BaoCaoDrawer({ baoCao, onClose }: Props) {
       width="min(640px, 100vw)"
       title={`Báo cáo: ${baoCao.diaDiem.tenDiaDiem}`}
       onClose={onClose}
-      extra={
-        choXuLy && (
-          <Button type="primary" disabled={!body} loading={xuLy.isPending} onClick={gui}>
-            Xử lý
-          </Button>
-        )
+      footer={
+        <Space wrap style={{ width: '100%', justifyContent: 'flex-end' }}>
+          <Button type="text" onClick={onClose}>Đóng</Button>
+          {choXuLy && (
+            <>
+              <Button disabled={xuLy.isPending} onClick={() => gui(true)}>Bỏ qua</Button>
+              <Button type="primary" disabled={!body || xuLy.isPending} onClick={() => gui(false)}>
+                Xác nhận xử lý
+              </Button>
+            </>
+          )}
+        </Space>
       }
     >
+      {choXuLy && baoCao.canXemXet && (
+        <Alert type="warning" showIcon style={{ marginBottom: 16 }}
+          message="Cần xem xét"
+          description={`Có ${baoCao.soNguoiBaoCao} người báo cáo quán này đang chờ phản hồi.`}
+          action={<Button size="small" onClick={() => onXemQuan(baoCao.diaDiem)}>Xem tất cả</Button>}
+        />
+      )}
       <Descriptions
         column={1}
         bordered
@@ -104,7 +124,7 @@ export default function BaoCaoDrawer({ baoCao, onClose }: Props) {
           ...(choXuLy
             ? []
             : [
-                { label: 'Xử lý lúc', children: fmt(baoCao.xuLyLuc) },
+                { label: baoCao.trangThai === 'BO_QUA' ? 'Bỏ qua lúc' : 'Xử lý lúc', children: fmt(baoCao.xuLyLuc) },
                 { label: 'Ghi chú xử lý', children: baoCao.ketQuaXuLy || '—' },
               ]),
         ]}
@@ -150,7 +170,7 @@ export default function BaoCaoDrawer({ baoCao, onClose }: Props) {
 
       {choXuLy && (
         <Space direction="vertical" style={{ width: '100%', marginTop: 24 }}>
-          <Typography.Text type="secondary">Món "Vi phạm" sẽ bị gỡ khỏi quán và pipeline không gắn lại.</Typography.Text>
+          <Typography.Text type="secondary">Khi xác nhận xử lý, món vi phạm sẽ bị gỡ khỏi quán và không được tự động thêm lại.</Typography.Text>
           <Checkbox checked={anQuan} disabled={quanDaAn} onChange={(e) => setAnQuan(e.target.checked)}>
             Ẩn quán này khỏi ứng dụng
           </Checkbox>
@@ -162,7 +182,7 @@ export default function BaoCaoDrawer({ baoCao, onClose }: Props) {
             value={ghiChu}
             onChange={(e) => setGhiChu(e.target.value)}
           />
-          {!body && <Typography.Text type="warning">Chọn kết quả cho tất cả các món để xử lý.</Typography.Text>}
+          {!body && <Typography.Text type="secondary">Chọn kết quả cho từng món để xác nhận xử lý. Bạn có thể bỏ qua mà không cần chọn món.</Typography.Text>}
         </Space>
       )}
     </Drawer>

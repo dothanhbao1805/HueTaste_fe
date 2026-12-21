@@ -1,8 +1,8 @@
 import { useCallback } from 'react'
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import type { Page } from '../../api/types'
-import type { BaoCaoOut, BaoCaoParams, XuLyBaoCao } from './types'
+import type { BaoCaoOut, BaoCaoParams, QuanCanXemXet, XuLyBaoCao } from './types'
 
 const KEY = ['bao-cao']
 const KEY_SO_CHO_XU_LY = [...KEY, 'cho-xu-ly']
@@ -16,11 +16,27 @@ export function useSoBaoCaoChoXuLy() {
   })
 }
 
+export function useThongKeBaoCao() {
+  return useQuery({
+    queryKey: [...KEY, 'thong-ke'],
+    queryFn: ({ signal }) => api.get<{ soChoXuLy: number; soQuanCanXemXet: number; soDaXuLy: number }>(
+      '/admin/bao-cao/thong-ke', { signal },
+    ).then((r) => r.data),
+  })
+}
+
+export function useQuanCanXemXet(params: Pick<BaoCaoParams, 'q' | 'page' | 'size'>, enabled: boolean) {
+  return useQuery({
+    queryKey: [...KEY, 'can-xem-xet', params],
+    queryFn: ({ signal }) => api.get<Page<QuanCanXemXet>>('/admin/bao-cao/can-xem-xet', { params, signal }).then((r) => r.data),
+    enabled,
+  })
+}
+
 export function useBaoCaoList(params: BaoCaoParams, enabled = true) {
   return useQuery<Page<BaoCaoOut>>({
     queryKey: [...KEY, 'danh-sach', params],
     queryFn: ({ signal }) => api.get<Page<BaoCaoOut>>('/admin/bao-cao', { params, signal }).then((r) => r.data),
-    placeholderData: keepPreviousData,
     enabled,
   })
 }
@@ -44,11 +60,16 @@ export function useDongBoBaoCao() {
   }, [qc])
 }
 
+type QuyetDinh = { id: string } & (
+  | { action: 'bo-qua'; body: Pick<XuLyBaoCao, 'ketQuaXuLy'> }
+  | { action: 'xu-ly'; body: XuLyBaoCao }
+)
+
 export function useXuLyBaoCao() {
   const dongBo = useDongBoBaoCao()
   return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: XuLyBaoCao }) =>
-      api.post<BaoCaoOut>(`/admin/bao-cao/${id}/xu-ly`, body).then((r) => r.data),
+    mutationFn: ({ id, action, body }: QuyetDinh) =>
+      api.post<BaoCaoOut>(`/admin/bao-cao/${id}/${action}`, body).then((r) => r.data),
     // invalidate cả khi lỗi: BAO_CAO_DA_XU_LY nghĩa là danh sách đang cũ
     onSettled: () => dongBo(),
   })

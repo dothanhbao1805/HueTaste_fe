@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { BaoCaoOut } from './types'
-import { taoBodyXuLy } from './xuLy'
+import { taoBodyBoQua, taoBodyXuLy } from './xuLy'
 
 const baoCao = (ids: string[]): BaoCaoOut => ({
+  soNguoiBaoCao: 1, canXemXet: false, nguongCanhBao: 5,
   idBaoCao: 'b1',
   diaDiem: { idDiaDiem: 'd1', tenDiaDiem: 'Quán A', trangThai: 'active' },
   nguoiBaoCao: null,
@@ -13,6 +14,11 @@ const baoCao = (ids: string[]): BaoCaoOut => ({
   xuLyLuc: null,
   ngayTao: '2026-11-21T00:00:00',
   chiTiet: ids.map((id) => ({ idChiTietBaoCao: id, monAn: { idMonAn: 'm' + id, tenMon: 'Món ' + id }, ketQuaXuLy: 'CHO_XU_LY' })),
+})
+
+it('bỏ qua chỉ gửi ghi chú, không gửi lựa chọn món hay ẩn quán', () => {
+  expect(taoBodyBoQua('  Thiếu thông tin ')).toEqual({ ketQuaXuLy: 'Thiếu thông tin' })
+  expect(taoBodyBoQua('  ')).toEqual({ ketQuaXuLy: null })
 })
 
 describe('taoBodyXuLy', () => {

@@ -1,13 +1,13 @@
 import { useId, useRef, useState, type ComponentRef, type CSSProperties } from 'react'
 import { ArrowRightOutlined, BellOutlined, RightOutlined } from '@ant-design/icons'
-import { Badge, Button, Popover, Skeleton, theme } from 'antd'
+import { Badge, Button, Popover, Skeleton, Tag, theme } from 'antd'
 import dayjs from 'dayjs'
 import { useNavigate } from 'react-router-dom'
 import { useBaoCaoList, useSoBaoCaoChoXuLy } from './api'
 import { useSuKienBaoCao } from './useSuKienBaoCao'
 import './thong-bao.css'
 
-const BAO_CAO_MOI_NHAT = { trangThai: 'CHO_XU_LY', page: 1, size: 5 } as const
+const BAO_CAO_MOI_NHAT = { trangThai: 'CHO_XU_LY', page: 1, size: 5, uuTienCanXemXet: false } as const
 
 export default function ChuongBaoCao({ idAdmin }: { idAdmin: string | undefined }) {
   const [mo, setMo] = useState(false)
@@ -62,6 +62,9 @@ export default function ChuongBaoCao({ idAdmin }: { idAdmin: string | undefined 
               <button className="bao-cao-popover-row" type="button" onClick={() => xemBaoCao(baoCao.idBaoCao)}>
                 <span className="bao-cao-popover-copy">
                   <strong>{baoCao.diaDiem.tenDiaDiem}</strong>
+                  {baoCao.canXemXet && (
+                    <span><Tag color="orange">Cần xem xét · {baoCao.soNguoiBaoCao} người</Tag></span>
+                  )}
                   <span className="bao-cao-reason">{baoCao.lyDo}</span>
                   <time dateTime={baoCao.ngayTao}>{dayjs(baoCao.ngayTao).format('DD/MM/YYYY HH:mm')}</time>
                 </span>
