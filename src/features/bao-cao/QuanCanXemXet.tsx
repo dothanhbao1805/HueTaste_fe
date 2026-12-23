@@ -17,7 +17,8 @@ export default function BangQuanCanXemXet({ items, loading, pagination, onXem }:
       dataSource={items}
       loading={loading}
       pagination={pagination}
-      scroll={{ x: 760 }}
+      // Tránh đo lại chiều rộng dòng trống khi thanh cuộn dọc xuất hiện hoặc biến mất.
+      scroll={items?.length ? { x: 760 } : undefined}
       locale={{ emptyText: 'Không có quán cần xem xét' }}
       columns={[
         { title: 'Quán bị báo cáo', render: (_, r) => (
