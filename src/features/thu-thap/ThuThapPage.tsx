@@ -19,6 +19,7 @@ import dayjs from 'dayjs'
 import { useState } from 'react'
 import { getErrorCode, getErrorMessage } from '../../utils/error'
 import { useBatDauThuThap, useBoQuaMonScan, useMonKhongLuu, useThemMonScan, useTrangThaiThuThap } from './api'
+import TienDoDich from './TienDoDich'
 import KetQuaThuThapCard from './KetQuaThuThapCard'
 import { GIOI_HAN_SO_MON, taoYeuCauThuThap } from './yeuCau'
 import { dangChoBatDau, THOI_GIAN_CHO_BAT_DAU_MS, type ChoBatDauThuThap } from './trangThai'
@@ -76,8 +77,8 @@ function ThuThapCard({
       content: (
         <ul style={{ paddingLeft: 20, margin: 0 }}>
           <li>Gọi LLM (Gemini/Groq) và Serper, tốn quota dịch vụ ngoài.</li>
-          <li>Mỗi lượt tối đa 5 phút, gồm cả tra dinh dưỡng.</li>
-          <li>Worker sẽ bổ sung dinh dưỡng và bản dịch cho món còn thiếu.</li>
+          <li>Thu thập và tra dinh dưỡng trong tối đa 5 phút.</li>
+          <li>Sau đó hệ thống dịch ngay các món đã xác minh, tối đa 2 phút.</li>
         </ul>
       ),
       okText: 'Bắt đầu',
@@ -135,7 +136,7 @@ function ThuThapCard({
           </Form.Item>
         )}
         <Typography.Paragraph type="secondary">
-          Tối đa 5 phút cho cả lượt, gồm tra dinh dưỡng.
+          Sau khi thu thập và tra dinh dưỡng, hệ thống sẽ dịch ngay các món mới hoặc vừa cập nhật.
         </Typography.Paragraph>
         <Button type="primary" htmlType="submit" loading={batDau.isPending}>
           Bắt đầu thu thập
@@ -159,6 +160,9 @@ function ThuThapCard({
 }
 
 function TrangThai({ dangChay, lanCuoi }: { dangChay: boolean; lanCuoi: LanThuThapOut | null }) {
+  if (dangChay && lanCuoi?.giaiDoan === 'dich' && !lanCuoi.ketThuc) {
+    return <TienDoDich dangDich so={lanCuoi.ketQua?.dichMonAn} />
+  }
   if (dangChay) {
     return (
       <Alert
@@ -201,12 +205,7 @@ function TrangThai({ dangChay, lanCuoi }: { dangChay: boolean; lanCuoi: LanThuTh
       {kq?.loiDinhDuong && (
         <Alert type="warning" showIcon message="Tra dinh dưỡng gặp lỗi. Worker sẽ bổ sung món còn thiếu." />
       )}
-      <BangKetQua title="Bản dịch tiếng Anh" so={kq?.dichMonAn} />
-      {kq?.loiDichMonAn ? (
-        <Alert type="warning" showIcon message="Bước dịch gặp lỗi. Dữ liệu đã thu thập vẫn được lưu." />
-      ) : (kq?.dichMonAn?.chuaDich ?? 0) > 0 ? (
-        <Alert type="warning" showIcon message="Món còn thiếu bản dịch vẫn hiển thị bằng tiếng Việt." />
-      ) : null}
+      <TienDoDich so={kq?.dichMonAn} loi={kq?.loiDichMonAn} />
     </Space>
   )
 }

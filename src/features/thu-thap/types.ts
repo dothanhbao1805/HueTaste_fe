@@ -19,7 +19,15 @@ export interface LanThuThapOut {
     diaDiem?: Record<string, number>
     dinhDuong?: Record<string, number>
     loiDinhDuong?: boolean
-    dichMonAn?: { daDich: number; chuaDich: number }
+    dichMonAn?: {
+      canDich?: number
+      daDich: number
+      chuaDich: number
+      loiDich?: number
+      dangBan?: number
+      hetGioDich?: number
+      loiTacVu?: number
+    }
     loiDichMonAn?: boolean
     loi?: string
     hetGio?: boolean
