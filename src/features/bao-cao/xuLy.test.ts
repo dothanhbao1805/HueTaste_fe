@@ -1,9 +1,11 @@
+import { thongKeMau } from './thongKe.fixture'
 import { describe, expect, it } from 'vitest'
 import type { BaoCaoOut } from './types'
 import { taoBodyBoQua, taoBodyXuLy } from './xuLy'
 
 const baoCao = (ids: string[]): BaoCaoOut => ({
   soNguoiBaoCao: 1, canXemXet: false, nguongCanhBao: 5,
+  thongKeQuan: thongKeMau(1),
   idBaoCao: 'b1',
   diaDiem: { idDiaDiem: 'd1', tenDiaDiem: 'Quán A', trangThai: 'active' },
   nguoiBaoCao: null,

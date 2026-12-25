@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import type { Page } from '../../api/types'
-import type { BaoCaoOut, BaoCaoParams, QuanCanXemXet, XuLyBaoCao } from './types'
+import type { BaoCaoOut, BaoCaoParams, QuanCanXemXet, XuLyBaoCao, ChiTietQuan, LocQuan } from './types'
 
 const KEY = ['bao-cao']
 const KEY_SO_CHO_XU_LY = [...KEY, 'cho-xu-ly']
@@ -19,16 +19,24 @@ export function useSoBaoCaoChoXuLy() {
 export function useThongKeBaoCao() {
   return useQuery({
     queryKey: [...KEY, 'thong-ke'],
-    queryFn: ({ signal }) => api.get<{ soChoXuLy: number; soQuanCanXemXet: number; soDaXuLy: number }>(
+    queryFn: ({ signal }) => api.get<{ soChoXuLy: number; soQuanUuTien: number; soQuanBaoCaoNhieu: number; soDaXuLy: number }>(
       '/admin/bao-cao/thong-ke', { signal },
     ).then((r) => r.data),
   })
 }
 
-export function useQuanCanXemXet(params: Pick<BaoCaoParams, 'q' | 'page' | 'size'>, enabled: boolean) {
+export function useThongKeQuan(id: string) {
   return useQuery({
-    queryKey: [...KEY, 'can-xem-xet', params],
-    queryFn: ({ signal }) => api.get<Page<QuanCanXemXet>>('/admin/bao-cao/can-xem-xet', { params, signal }).then((r) => r.data),
+    queryKey: [...KEY, 'quan', id],
+    queryFn: ({ signal }) => api.get<ChiTietQuan>(`/admin/bao-cao/quan/${encodeURIComponent(id)}/thong-ke`, { signal }).then((r) => r.data),
+  })
+}
+
+export function useQuanCanXemXet(params: BaoCaoParams, enabled: boolean, loc?: LocQuan) {
+  const path = loc ? 'theo-quan' : 'can-xem-xet'
+  return useQuery({
+    queryKey: [...KEY, path, params, loc],
+    queryFn: ({ signal }) => api.get<Page<QuanCanXemXet>>(`/admin/bao-cao/${path}`, { params: { ...params, ...loc }, signal }).then((r) => r.data),
     enabled,
   })
 }

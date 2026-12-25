@@ -1,3 +1,4 @@
+import { thongKeMau } from './thongKe.fixture'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it, vi } from 'vitest'
 import BangQuanCanXemXet from './QuanCanXemXet'
@@ -18,8 +19,8 @@ it('không bật cuộn ngang khi đang tải hoặc không có quán cần xem 
 
 it('giữ cuộn ngang và nút xem báo cáo khi có quán', () => {
   const html = hienThi([{
-    idDiaDiem: '1', tenDiaDiem: 'Quán A', trangThai: 'active', soNguoiBaoCao: 5, moiNhat: '2026-12-01',
+    idDiaDiem: '1', tenDiaDiem: 'Quán A', trangThai: 'active', ...thongKeMau(5),
   }])
   expect(html).toContain('ant-table-scroll-horizontal')
-  expect(html).toContain('Xem báo cáo')
+  expect(html).toContain('Xem lịch sử')
 })

@@ -9,7 +9,23 @@ export interface ChiTietBaoCaoOut {
   ketQuaXuLy: KetQuaChiTiet
 }
 
+export interface ThongKeQuan {
+  tongDon: number
+  tongNguoi: number
+  soChoXuLy: number
+  soDaXuLy: number
+  soBoQua: number
+  soLuotGanDay: number
+  soNguoiGanDay: number
+  soNgay: number
+  baoCaoNhieu: boolean
+  canXemXet: boolean
+  soNguoiBaoCao: number
+  moiNhat: string
+}
+
 export interface BaoCaoOut {
+  thongKeQuan: ThongKeQuan
   soNguoiBaoCao: number
   canXemXet: boolean
   nguongCanhBao: number
@@ -32,9 +48,11 @@ export interface XuLyBaoCao {
   ketQuaXuLy: string | null
 }
 
-export type QuanCanXemXet = BaoCaoOut['diaDiem'] & {
-  soNguoiBaoCao: number
-  moiNhat: string
+export type QuanCanXemXet = BaoCaoOut['diaDiem'] & ThongKeQuan
+export type ChiTietQuan = QuanCanXemXet & { lyDoPhoBien: { lyDo: string; soLan: number }[] }
+export type LocQuan = {
+  muc: 'tat_ca' | 'nhieu' | 'uu_tien' | 'binh_thuong'
+  sapXep: 'uu_tien' | 'tong' | 'gan_day' | 'moi_nhat'
 }
 
 export interface BaoCaoParams {

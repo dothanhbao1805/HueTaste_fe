@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Card, Col, Drawer, Input, Row, Space, Statistic, Spin, Table, Tabs, Tag, Typography } from 'antd'
+import { Alert, Button, Card, Col, Drawer, Input, Row, Select, Space, Statistic, Spin, Table, Tabs, Tag, Typography } from 'antd'
 import { WarningOutlined, ClockCircleOutlined, CheckCircleOutlined } from '@ant-design/icons'
+import CanhBaoQuan from './CanhBaoQuan'
+import LichSuBaoCaoDrawer from './LichSuBaoCaoDrawer'
 import BangQuanCanXemXet from './QuanCanXemXet'
 import dayjs from 'dayjs'
 import { useSearchParams } from 'react-router-dom'
 import { getErrorMessage } from '../../utils/error'
 import { useBaoCaoList, useChiTietBaoCao, useQuanCanXemXet, useThongKeBaoCao } from './api'
 import BaoCaoDrawer from './BaoCaoDrawer'
-import { TRANG_THAI_BAO_CAO_TAG, type BaoCaoOut, type BaoCaoParams, type TrangThaiBaoCao } from './types'
+import { TRANG_THAI_BAO_CAO_TAG, type BaoCaoOut, type BaoCaoParams, type LocQuan, type TrangThaiBaoCao } from './types'
 
 const TAT_CA = 'TAT_CA'
 
@@ -24,15 +26,19 @@ export default function BaoCaoPage() {
     return moi
   }, { replace: true })
   const quan = searchParams.get('idDiaDiem')
-  const nhom = !quan && tab === 'CAN_XEM_XET'
+  const [loc, setLoc] = useState<LocQuan>({ muc: 'tat_ca', sapXep: 'uu_tien' })
+  const theoQuan = tab === 'THEO_QUAN'
+  const nhom = theoQuan || tab === 'CAN_XEM_XET'
+  const doiLoc = (value: Partial<LocQuan>) => {
+    setLoc({ ...loc, ...value })
+    setParams({ ...params, page: 1 })
+  }
   const thongKe = useThongKeBaoCao()
   const danhSach = useBaoCaoList({
     ...params,
-    idDiaDiem: quan || undefined,
-    q: quan ? undefined : params.q,
-    trangThai: quan ? 'CHO_XU_LY' : nhom || tab === TAT_CA ? undefined : tab as TrangThaiBaoCao,
+    trangThai: nhom || tab === TAT_CA ? undefined : tab as TrangThaiBaoCao,
   }, !nhom)
-  const cacQuan = useQuanCanXemXet(params, nhom)
+  const cacQuan = useQuanCanXemXet(params, nhom, theoQuan ? loc : undefined)
   const { data, isFetching, error } = nhom ? cacQuan : danhSach
   const tong = data?.total
   useEffect(() => {
@@ -48,9 +54,7 @@ export default function BaoCaoPage() {
     setTuKhoa('')
   }
   const xemQuan = (dd: BaoCaoOut['diaDiem']) => {
-    setParams({ page: 1, size: params.size })
-    setTuKhoa('')
-    setSearchParams({ idDiaDiem: dd.idDiaDiem, tenQuan: dd.tenDiaDiem })
+    setSearchParams({ idDiaDiem: dd.idDiaDiem })
   }
   const pagination = {
     current: params.page,
@@ -66,10 +70,11 @@ export default function BaoCaoPage() {
       <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
         {[
           { label: 'Chờ xử lý', value: thongKe.data?.soChoXuLy, icon: <ClockCircleOutlined />, color: '#1677ff' },
-          { label: 'Quán cần xem xét', value: thongKe.data?.soQuanCanXemXet, icon: <WarningOutlined />, color: '#d46b08' },
+          { label: 'Quán cần ưu tiên', value: thongKe.data?.soQuanUuTien, icon: <WarningOutlined />, color: '#cf1322' },
+          { label: 'Quán bị báo cáo nhiều lần', value: thongKe.data?.soQuanBaoCaoNhieu, icon: <WarningOutlined />, color: '#d46b08' },
           { label: 'Đã xử lý', value: thongKe.data?.soDaXuLy, icon: <CheckCircleOutlined />, color: '#389e0d' },
         ].map((item) => (
-          <Col xs={24} sm={8} key={item.label}>
+          <Col xs={12} lg={6} key={item.label}>
             <Card size="small">
               <Statistic title={item.label} prefix={item.icon} value={item.value ?? '—'}
                 loading={thongKe.isPending} valueStyle={{ color: item.color }} />
@@ -79,35 +84,42 @@ export default function BaoCaoPage() {
       </Row>
       {thongKe.isError && <Alert type="error" message={getErrorMessage(thongKe.error)} />}
       <Tabs
-        activeKey={quan ? 'CHO_XU_LY' : tab}
+        activeKey={tab}
         onChange={doiTab}
         items={[
           { key: 'CHO_XU_LY', label: 'Chờ xử lý' },
           { key: 'CAN_XEM_XET', label: 'Cần xem xét' },
+          { key: 'THEO_QUAN', label: 'Theo quán' },
           { key: 'DA_XU_LY', label: 'Đã xử lý' },
           { key: 'BO_QUA', label: 'Đã bỏ qua' },
           { key: TAT_CA, label: 'Tất cả' },
         ]}
       />
 
-      {quan ? (
-        <Space wrap style={{ marginBottom: 16 }}>
-          <Button onClick={() => doiTab('CAN_XEM_XET')}>← Cần xem xét</Button>
-          <Typography.Text strong>{searchParams.get('tenQuan')}</Typography.Text>
-          <Button type="link" onClick={() => doiTab('CHO_XU_LY')}>Xem tất cả quán</Button>
-        </Space>
-      ) : (
+      <Space wrap style={{ marginBottom: 16 }}>
+        {theoQuan && <>
+          <Select aria-label="Mức cảnh báo" style={{ width: 190 }} value={loc.muc} onChange={(muc) => doiLoc({ muc })}
+            options={[
+              { value: 'tat_ca', label: 'Tất cả mức cảnh báo' }, { value: 'uu_tien', label: 'Cần ưu tiên' },
+              { value: 'nhieu', label: 'Báo cáo nhiều lần' }, { value: 'binh_thuong', label: 'Bình thường' },
+            ]} />
+          <Select aria-label="Sắp xếp" style={{ width: 210 }} value={loc.sapXep} onChange={(sapXep) => doiLoc({ sapXep })}
+            options={[
+              { value: 'uu_tien', label: 'Ưu tiên xử lý' }, { value: 'tong', label: 'Nhiều đơn nhất' },
+              { value: 'gan_day', label: 'Nhiều lượt gần đây nhất' }, { value: 'moi_nhat', label: 'Báo cáo mới nhất' },
+            ]} />
+        </>}
         <Input.Search
           allowClear maxLength={255} placeholder="Tìm theo tên quán" value={tuKhoa}
-          style={{ maxWidth: 360, marginBottom: 16 }}
+          style={{ width: 'min(320px, 78vw)' }}
           onChange={(e) => setTuKhoa(e.target.value)}
           onSearch={(v) => setParams((p) => ({ ...p, q: v.trim() || undefined, page: 1 }))}
         />
-      )}
+      </Space>
       {error && <Alert type="error" showIcon message={getErrorMessage(error)} style={{ marginBottom: 16 }} />}
 
       {nhom ? (
-        <BangQuanCanXemXet items={cacQuan.data?.items} loading={!data && isFetching} pagination={pagination} onXem={xemQuan} />
+        <BangQuanCanXemXet tatCa={theoQuan} items={cacQuan.data?.items} loading={!data && isFetching} pagination={pagination} onXem={xemQuan} />
       ) : (
         <Table<BaoCaoOut>
           rowKey="idBaoCao"
@@ -121,9 +133,13 @@ export default function BaoCaoPage() {
               render: (_, r) => (
                 <Space direction="vertical" size={3}>
                   <span>{r.diaDiem.tenDiaDiem} {r.diaDiem.trangThai === 'hidden' && <Tag>Đã ẩn</Tag>}</span>
-                  {r.trangThai === 'CHO_XU_LY' && (r.canXemXet
-                    ? <Tag icon={<WarningOutlined />} color="orange">Cần xem xét · {r.soNguoiBaoCao} người</Tag>
-                    : <Typography.Text type="secondary">{r.soNguoiBaoCao} người báo cáo</Typography.Text>)}
+                  <CanhBaoQuan stats={r.thongKeQuan} />
+                  <Typography.Text type="secondary">
+                    {r.thongKeQuan.soChoXuLy} chờ · {r.thongKeQuan.soLuotGanDay} lượt trong {r.thongKeQuan.soNgay} ngày
+                  </Typography.Text>
+                  <Button type="link" size="small" style={{ padding: 0 }} onClick={() => xemQuan(r.diaDiem)}>
+                    Xem lịch sử ({r.thongKeQuan.tongDon})
+                  </Button>
                 </Space>
               ),
             },
@@ -170,9 +186,12 @@ export default function BaoCaoPage() {
         />
       )}
 
+      {quan && !idBaoCao && <LichSuBaoCaoDrawer key={quan} id={quan}
+        onClose={() => setSearchParams({}, { replace: true })}
+        onDuyet={(id) => setSearchParams({ idDiaDiem: quan, idBaoCao: id }, { replace: true })} />}
       {idBaoCao && (
         chiTiet.data ? (
-          <BaoCaoDrawer key={idBaoCao} baoCao={chiTiet.data} onXemQuan={xemQuan} onClose={dongChiTiet} />
+          <BaoCaoDrawer key={idBaoCao} baoCao={chiTiet.data} onClose={dongChiTiet} />
         ) : (
           <Drawer open title="Chi tiết báo cáo" onClose={dongChiTiet} width="min(640px, 100vw)">
             {chiTiet.error ? <Alert type="error" showIcon message={getErrorMessage(chiTiet.error)} /> : <Spin />}

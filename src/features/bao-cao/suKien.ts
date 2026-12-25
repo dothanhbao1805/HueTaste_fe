@@ -2,7 +2,7 @@ import { api } from '../../api/client'
 
 type SuKienBaoCao =
   | { id: string; loai: 'dong_bo' }
-  | { id: string; loai: 'bao_cao_moi' | 'bao_cao_da_xu_ly' | 'bao_cao_bo_qua' | 'bao_cao_dat_nguong'; idBaoCao: string }
+  | { id: string; loai: 'bao_cao_moi' | 'bao_cao_da_xu_ly' | 'bao_cao_bo_qua' | 'bao_cao_dat_nguong' | 'bao_cao_nhieu'; idBaoCao: string }
 
 export async function docSuKienBaoCao(
   sau: string | undefined,
@@ -37,7 +37,7 @@ export async function docSuKienBaoCao(
         if (loai === 'dong_bo') {
           onSuKien({ id, loai })
         } else if (loai === 'bao_cao_moi' || loai === 'bao_cao_da_xu_ly'
-          || loai === 'bao_cao_bo_qua' || loai === 'bao_cao_dat_nguong') {
+          || loai === 'bao_cao_bo_qua' || loai === 'bao_cao_dat_nguong' || loai === 'bao_cao_nhieu') {
           const data = lines.find((line) => line.startsWith('data: '))?.slice(6)
           if (!data) continue
           const { idBaoCao } = JSON.parse(data) as { idBaoCao?: unknown }

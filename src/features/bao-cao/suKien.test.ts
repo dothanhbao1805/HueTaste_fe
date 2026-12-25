@@ -11,6 +11,7 @@ it('đọc sự kiện bị chia qua nhiều chunk và gửi lại mốc lần t
       controller.enqueue(encoder.encode('\nid: 7\nevent: bao_cao_da_xu_ly\ndata: {"idBaoCao":"123"}\n\n'))
       controller.enqueue(encoder.encode('id: 8\nevent: bao_cao_dat_nguong\ndata: {"idBaoCao":"456"}\n\n'))
       controller.enqueue(encoder.encode('id: 9\nevent: bao_cao_bo_qua\ndata: {"idBaoCao":"456"}\n\n'))
+      controller.enqueue(encoder.encode('id: 10\nevent: bao_cao_nhieu\ndata: {"idBaoCao":"456"}\n\n'))
       controller.close()
     },
   })
@@ -30,6 +31,7 @@ it('đọc sự kiện bị chia qua nhiều chunk và gửi lại mốc lần t
       [{ id: '7', loai: 'bao_cao_da_xu_ly', idBaoCao: '123' }],
       [{ id: '8', loai: 'bao_cao_dat_nguong', idBaoCao: '456' }],
       [{ id: '9', loai: 'bao_cao_bo_qua', idBaoCao: '456' }],
+      [{ id: '10', loai: 'bao_cao_nhieu', idBaoCao: '456' }],
     ])
   } finally {
     get.mockRestore()

@@ -18,7 +18,7 @@ function choKetNoiLai(thoiGian: number, signal: AbortSignal) {
   })
 }
 
-function TomTatBaoCao({ idBaoCao, datNguong }: { idBaoCao: string; datNguong: boolean }) {
+function TomTatBaoCao({ idBaoCao, datNguong, nhieu }: { idBaoCao: string; datNguong: boolean; nhieu: boolean }) {
   const { data } = useChiTietBaoCao(idBaoCao)
   if (!data) return null
 
@@ -26,7 +26,8 @@ function TomTatBaoCao({ idBaoCao, datNguong }: { idBaoCao: string; datNguong: bo
     <div className="bao-cao-toast-copy">
       <strong>{data.diaDiem.tenDiaDiem}</strong>
       <span className="bao-cao-reason">
-        {datNguong ? `${data.soNguoiBaoCao} người báo cáo đang chờ xử lý` : [data.nguoiBaoCao?.hoTen, data.lyDo].filter(Boolean).join(' · ')}
+        {nhieu ? `${data.thongKeQuan.soLuotGanDay} lượt trong ${data.thongKeQuan.soNgay} ngày qua`
+          : datNguong ? `${data.soNguoiBaoCao} người báo cáo đang chờ xử lý` : [data.nguoiBaoCao?.hoTen, data.lyDo].filter(Boolean).join(' · ')}
       </span>
     </div>
   )
@@ -39,7 +40,7 @@ function XemThongBao({ idBaoCao, datNguong, onClose }: {
 }) {
   const navigate = useNavigate()
   const { data } = useChiTietBaoCao(idBaoCao)
-  const quan = datNguong && data?.canXemXet ? data.diaDiem : null
+  const quan = datNguong ? data?.diaDiem : null
   const xem = () => {
     onClose()
     const params = quan
@@ -49,7 +50,7 @@ function XemThongBao({ idBaoCao, datNguong, onClose }: {
   }
   return (
     <Button type="primary" icon={<ArrowRightOutlined />} iconPosition="end" onClick={xem}>
-      {quan ? 'Xem tất cả báo cáo' : 'Xem báo cáo'}
+      {quan ? 'Xem lịch sử' : 'Xem báo cáo'}
     </Button>
   )
 }
@@ -87,8 +88,9 @@ export function useSuKienBaoCao(idAdmin: string | undefined) {
               return
             }
 
-            const datNguong = suKien.loai === 'bao_cao_dat_nguong'
-            const mau = datNguong ? token.colorWarning : colorPrimary
+            const nhieu = suKien.loai === 'bao_cao_nhieu'
+            const datNguong = nhieu || suKien.loai === 'bao_cao_dat_nguong'
+            const mau = nhieu ? token.colorWarning : datNguong ? token.colorError : colorPrimary
             const key = `bao-cao-moi-${suKien.id}`
             const dong = () => {
               thongBaoDangMo.delete(idBaoCao)
@@ -112,10 +114,10 @@ export function useSuKienBaoCao(idAdmin: string | undefined) {
                   <span className="bao-cao-toast-icon" style={{ color: mau, background: datNguong ? token.colorWarningBg : colorPrimaryBg }}>
                     {datNguong ? <WarningOutlined /> : <FlagOutlined />}
                   </span>
-                  <strong>{datNguong ? 'Quán cần xem xét' : 'Có báo cáo mới'}</strong>
+                  <strong>{nhieu ? 'Quán bị báo cáo nhiều lần' : datNguong ? 'Quán cần ưu tiên xử lý' : 'Có báo cáo mới'}</strong>
                 </div>
               ),
-              description: <div style={{ color: colorTextSecondary }}><TomTatBaoCao idBaoCao={idBaoCao} datNguong={datNguong} /></div>,
+              description: <div style={{ color: colorTextSecondary }}><TomTatBaoCao nhieu={nhieu} idBaoCao={idBaoCao} datNguong={datNguong} /></div>,
               duration: 8,
               onClose: () => thongBaoDangMo.delete(idBaoCao),
               actions: (
@@ -137,7 +139,7 @@ export function useSuKienBaoCao(idAdmin: string | undefined) {
       controller.abort()
       for (const key of thongBaoDangMo.values()) thongBao.destroy(key)
     }
-  }, [colorPrimary, colorPrimaryBg, colorTextSecondary, dongBo, idAdmin, thongBao, token.colorWarning, token.colorWarningBg])
+  }, [colorPrimary, colorPrimaryBg, colorTextSecondary, dongBo, idAdmin, thongBao, token.colorError, token.colorWarning, token.colorWarningBg])
 
   return contextHolder
 }

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Alert, App, Button, Checkbox, Descriptions, Drawer, Input, List, Radio, Space, Tag, Typography } from 'antd'
+import { App, Button, Checkbox, Descriptions, Drawer, Input, List, Radio, Space, Tag, Typography } from 'antd'
+import LichSuBaoCaoDrawer from './LichSuBaoCaoDrawer'
+import ThongKeQuanBaoCao from './ThongKeQuanBaoCao'
 import dayjs from 'dayjs'
 import { getErrorCode, getErrorMessage } from '../../utils/error'
 import { useXuLyBaoCao } from './api'
@@ -10,13 +12,13 @@ const fmt = (v: string | null) => (v ? dayjs(v).format('DD/MM/YYYY HH:mm') : '�
 
 interface Props {
   baoCao: BaoCaoOut
-  onXemQuan: (quan: BaoCaoOut['diaDiem']) => void
   onClose: () => void
 }
 
-export default function BaoCaoDrawer({ baoCao, onClose, onXemQuan }: Props) {
+export default function BaoCaoDrawer({ baoCao, onClose }: Props) {
   const { message, modal } = App.useApp()
   const xuLy = useXuLyBaoCao()
+  const [lichSu, setLichSu] = useState(false)
   const [chon, setChon] = useState<Record<string, KetQuaChon | undefined>>({})
   const [anQuan, setAnQuan] = useState(false)
   const [ghiChu, setGhiChu] = useState('')
@@ -85,13 +87,11 @@ export default function BaoCaoDrawer({ baoCao, onClose, onXemQuan }: Props) {
         </Space>
       }
     >
-      {choXuLy && baoCao.canXemXet && (
-        <Alert type="warning" showIcon style={{ marginBottom: 16 }}
-          message="Cần xem xét"
-          description={`Có ${baoCao.soNguoiBaoCao} người báo cáo quán này đang chờ phản hồi.`}
-          action={<Button size="small" onClick={() => onXemQuan(baoCao.diaDiem)}>Xem tất cả</Button>}
-        />
-      )}
+      <ThongKeQuanBaoCao id={baoCao.diaDiem.idDiaDiem} fallback={baoCao.thongKeQuan} />
+      <Button block style={{ marginBottom: 16 }} onClick={() => setLichSu(true)}>
+        Xem toàn bộ lịch sử ({baoCao.thongKeQuan.tongDon})
+      </Button>
+      {lichSu && <LichSuBaoCaoDrawer id={baoCao.diaDiem.idDiaDiem} hienTai={baoCao.idBaoCao} onClose={() => setLichSu(false)} />}
       <Descriptions
         column={1}
         bordered
