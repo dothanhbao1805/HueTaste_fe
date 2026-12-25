@@ -26,6 +26,8 @@ export interface XacMinhMonOut {
   hinhAnh: string | null
   wikipedia: string | null
   coQuan: boolean
+  soQuanLienQuan: number
+  bangChungQuan: { tenDiaDiem: string; url: string; trichDan: string }[]
   nguonWeb: { tieuDe: string; url: string; trichDan: string; phuHop: boolean }[]
   soNguonDocLap: number
   loi: string[]

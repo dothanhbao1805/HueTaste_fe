@@ -73,6 +73,12 @@ export const NHAN_KET_QUA: Record<string, string> = {
   monXacMinh: 'Món được xác minh',
   anhMon: 'Ảnh món',
   anhQuan: 'Ảnh quán',
+  boQuaMonThieuAnh: 'Món bị loại do thiếu ảnh',
+  boQuaQuanThieuAnh: 'Quán bị loại do thiếu ảnh',
+  loiTaiAnh: 'Lỗi tải ảnh',
+  quanLienQuan: 'Quán liên quan theo từng món',
+  quanXacMinh: 'Quán xác nhận bán món',
+  loiXacMinhQuan: 'Lỗi xác minh quán',
   daLuu: 'Món đã lưu dinh dưỡng',
   chuaCoNguon: 'Món chưa tìm được nguồn',
   chuaTra: 'Món chưa tra xong',
@@ -153,6 +159,7 @@ interface DiaDiemCoBan {
 
 /** be/app/schemas/thu_thap.py: MonAnAdminChiTietOut */
 export interface MonAnAdminChiTietOut extends MonAnCoBan {
+  bangChungQuan: Record<string, { url: string; trichDan: string }>
   trangThai: TrangThaiNoiDung
   anh: AnhOut[]
   danhMuc: { idDanhMucMonAn: string; tenDanhMuc: string; moTa: string | null } | null

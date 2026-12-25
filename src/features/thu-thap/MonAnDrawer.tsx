@@ -87,7 +87,7 @@ export default function MonAnDrawer({ id, onClose }: { id: string; onClose: () =
             ]}
           />
           <div>
-            <Typography.Title level={5}>Quán bán món này ({m.diaDiem.length})</Typography.Title>
+            <Typography.Title level={5}>Quán liên quan ({m.diaDiem.length})</Typography.Title>
             <List
               size="small"
               bordered
@@ -102,7 +102,19 @@ export default function MonAnDrawer({ id, onClose }: { id: string; onClose: () =
                         {q.laMonDacTrung && <Tag color="gold">Món đặc trưng</Tag>}
                       </Space>
                     }
-                    description={q.diaDiem.diaChi}
+                    description={
+                      <div>
+                        <div>{q.diaDiem.diaChi}</div>
+                        {m.bangChungQuan?.[q.diaDiem.idDiaDiem] ? (
+                          <>
+                            <Typography.Link href={m.bangChungQuan[q.diaDiem.idDiaDiem].url} target="_blank" rel="noopener noreferrer">
+                              Đã xác nhận bán món · Xem nguồn
+                            </Typography.Link>
+                            <div>{m.bangChungQuan[q.diaDiem.idDiaDiem].trichDan}</div>
+                          </>
+                        ) : <Tag>Chưa xác minh bán món</Tag>}
+                      </div>
+                    }
                   />
                 </List.Item>
               )}

@@ -181,9 +181,27 @@ function DanhSachDuLieu({ loai }: { loai: LoaiDuLieu }) {
               <div>Wikipedia · {kq.wikipedia
                 ? <Typography.Link target="_blank" rel="noreferrer" href={kq.wikipedia}>Xem bài viết</Typography.Link>
                 : kq.loi.includes('Wikipedia') ? 'Lỗi truy vấn' : 'Không có bài phù hợp'}</div>
-              <div>Google Maps · {kq.coQuan ? 'Có quán mang tên món tại Huế' : kq.loi.includes('Google Maps') ? 'Lỗi truy vấn' : 'Không tìm thấy quán phù hợp'}</div>
+              <div>Quán liên quan · {kq.soQuanLienQuan ?? 0} quán từ Google Maps và dữ liệu đã lưu</div>
+              <div>Đã xác nhận bán món · {kq.bangChungQuan?.length ?? 0}/{kq.soQuanLienQuan ?? 0} quán</div>
               <div>Google Search · {kq.loi.includes('Google Search') ? 'Lỗi truy vấn' : `${kq.soNguonDocLap}/2 nguồn độc lập cần thiết`}</div>
             </div>
+            {!!kq.bangChungQuan?.length && (
+              <List
+                size="small"
+                header="Bằng chứng quán bán món"
+                dataSource={kq.bangChungQuan}
+                renderItem={(bc) => (
+                  <List.Item>
+                    <div>
+                      <Typography.Link target="_blank" rel="noopener noreferrer" href={bc.url}>
+                        {bc.tenDiaDiem} · Xem nguồn
+                      </Typography.Link>
+                      <div><Typography.Text type="secondary">{bc.trichDan}</Typography.Text></div>
+                    </div>
+                  </List.Item>
+                )}
+              />
+            )}
             {!!kq.nguonWeb.length && (
               <List
                 size="small"
